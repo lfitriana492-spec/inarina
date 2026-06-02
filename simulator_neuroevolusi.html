@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Neuroevolusi Interaktif</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 15px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-rows: 1fr 250px;
+            gap: 15px;
+        }
+
+        .canvas-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        canvas {
+            flex: 1;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: #f8f9fa;
+            cursor: crosshair;
+            min-height: 500px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button.active {
+            background: #48bb78;
+        }
+
+        button.danger {
+            background: #f56565;
+        }
+
+        button.danger:hover {
+            background: #e53e3e;
+        }
+
+        .info-box {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-label {
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .charts-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .chart {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart h4 {
+            color: #667eea;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        canvas.chart-canvas {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background: #fafafa;
+            height: 150px;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .settings-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            padding: 15px;
+            font-size: 13px;
+        }
+
+        .settings-panel h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .setting-item {
+            margin-bottom: 12px;
+        }
+
+        .setting-item label {
+            display: block;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="number"],
+        input[type="range"],
+        input[type="color"] {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 24px;
+        }
+
+        .range-value {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content {
+                grid-template-rows: 600px 200px;
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .mode-indicator {
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            color: #666;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .mode-indicator.drawing {
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: 600;
+        }
+
+        .mode-indicator.running {
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: 600;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-content">
+            <div class="canvas-container">
+                <div class="mode-indicator" id="modeIndicator">Siap Menggambar Rintangan</div>
+                <canvas id="simulationCanvas"></canvas>
+                <div class="controls">
+                    <button id="drawMode" class="active">✏️ Gambar Rintangan</button>
+                    <button id="placeTaget">🎯 Tempatkan Target</button>
+                    <button id="startBtn">▶️ Mulai Simulasi</button>
+                    <button id="pauseBtn">⏸️ Pause</button>
+                    <button id="resetBtn" class="danger">🔄 Reset</button>
+                    <button id="clearBtn" class="danger">🗑️ Hapus Rintangan</button>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart">
+                    <h4>📈 Fitness Maksimum per Generasi</h4>
+                    <canvas id="fitnessChart" class="chart-canvas"></canvas>
+                </div>
+                <div class="chart">
+                    <h4>🏁 Persentase Mencapai Target</h4>
+                    <canvas id="successChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="settings-panel">
+                <h3>⚙️ Pengaturan</h3>
+                <div class="setting-item">
+                    <label>Ukuran Populasi</label>
+                    <input type="number" id="popSize" value="50" min="10" max="200">
+                </div>
+                <div class="setting-item">
+                    <label>Kecepatan Simulasi</label>
+                    <input type="range" id="simSpeed" value="1" min="0.1" max="5" step="0.1">
+                    <span class="range-value" id="speedValue">1x</span>
+                </div>
+                <div class="setting-item">
+                    <label>Laju Mutasi (%)</label>
+                    <input type="range" id="mutationRate" value="20" min="1" max="50">
+                    <span class="range-value" id="mutationValue">20%</span>
+                </div>
+                <div class="setting-item">
+                    <label>Warna Mobil</label>
+                    <input type="color" id="carColor" value="#ff6b6b">
+                </div>
+                <div class="setting-item">
+                    <label>Warna Target</label>
+                    <input type="color" id="targetColor" value="#51cf66">
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>📊 Statistik</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Generasi:</span>
+                    <span class="stat-value" id="generation">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Fitness Terbaik:</span>
+                    <span class="stat-value" id="bestFitness">0.0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Fitness Rata-rata:</span>
+                    <span class="stat-value" id="avgFitness">0.0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Mencapai Target:</span>
+                    <span class="stat-value" id="successCount">0/0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">FPS:</span>
+                    <span class="stat-value" id="fps">60</span>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>🧠 Jaringan Saraf</h3>
+                <div id="neuralViz" style="margin-top: 10px;">
+                    <canvas id="neuralCanvas" style="width: 100%; border: 1px solid #ddd; border-radius: 6px; background: #fafafa;"></canvas>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4299e1;"></div>
+                        <span>Input</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f6ad55;"></div>
+                        <span>Hidden</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #48bb78;"></div>
+                        <span>Output</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ed8936;"></div>
+                        <span>Aktif</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== KONFIGURASI ====================
+        const CONFIG = {
+            canvas: {
+                width: 800,
+                height: 600
+            },
+            physics: {
+                carWidth: 15,
+                carHeight: 10,
+                carMaxSpeed: 8,
+                carAccel: 0.3,
+                friction: 0.92,
+                angularSpeed: 0.15
+            },
+            nn: {
+                inputCount: 8,
+                hiddenCount: 6,
+                outputCount: 2
+            },
+            genetics: {
+                mutationRate: 0.2,
+                elitism: 0.1
+            },
+            simulation: {
+                maxGenerationTime: 300,
+                simSpeed: 1
+            }
+        };
+
+        // ==================== NEURAL NETWORK ====================
+        class NeuralNetwork {
+            constructor(inputCount, hiddenCount, outputCount) {
+                this.inputCount = inputCount;
+                this.hiddenCount = hiddenCount;
+                this.outputCount = outputCount;
+
+                this.weightsIH = this.randomMatrix(inputCount, hiddenCount);
+                this.weightsHO = this.randomMatrix(hiddenCount, outputCount);
+                this.biasH = this.randomVector(hiddenCount);
+                this.biasO = this.randomVector(outputCount);
+            }
+
+            randomMatrix(rows, cols) {
+                return Array(rows).fill().map(() => 
+                    Array(cols).fill().map(() => Math.random() * 2 - 1)
+                );
+            }
+
+            randomVector(size) {
+                return Array(size).fill().map(() => Math.random() * 2 - 1);
+            }
+
+            predict(inputs) {
+                // Hidden layer
+                let hidden = Array(this.hiddenCount).fill(0);
+                for (let i = 0; i < this.inputCount; i++) {
+                    for (let j = 0; j < this.hiddenCount; j++) {
+                        hidden[j] += inputs[i] * this.weightsIH[i][j];
+                    }
+                }
+                for (let i = 0; i < this.hiddenCount; i++) {
+                    hidden[i] += this.biasH[i];
+                    hidden[i] = Math.tanh(hidden[i]);
+                }
+
+                // Output layer
+                let outputs = Array(this.outputCount).fill(0);
+                for (let i = 0; i < this.hiddenCount; i++) {
+                    for (let j = 0; j < this.outputCount; j++) {
+                        outputs[j] += hidden[i] * this.weightsHO[i][j];
+                    }
+                }
+                for (let i = 0; i < this.outputCount; i++) {
+                    outputs[i] += this.biasO[i];
+                    outputs[i] = Math.tanh(outputs[i]);
+                }
+
+                return { outputs, hidden };
+            }
+
+            clone() {
+                const clone = new NeuralNetwork(this.inputCount, this.hiddenCount, this.outputCount);
+                clone.weightsIH = this.weightsIH.map(row => [...row]);
+                clone.weightsHO = this.weightsHO.map(row => [...row]);
+                clone.biasH = [...this.biasH];
+                clone.biasO = [...this.biasO];
+                return clone;
+            }
+
+            mutate(rate) {
+                for (let i = 0; i < this.weightsIH.length; i++) {
+                    for (let j = 0; j < this.weightsIH[i].length; j++) {
+                        if (Math.random() < rate) {
+                            this.weightsIH[i][j] += (Math.random() - 0.5) * 0.5;
+                        }
+                    }
+                }
+                for (let i = 0; i < this.weightsHO.length; i++) {
+                    for (let j = 0; j < this.weightsHO[i].length; j++) {
+                        if (Math.random() < rate) {
+                            this.weightsHO[i][j] += (Math.random() - 0.5) * 0.5;
+                        }
+                    }
+                }
+                for (let i = 0; i < this.biasH.length; i++) {
+                    if (Math.random() < rate) {
+                        this.biasH[i] += (Math.random() - 0.5) * 0.5;
+                    }
+                }
+                for (let i = 0; i < this.biasO.length; i++) {
+                    if (Math.random() < rate) {
+                        this.biasO[i] += (Math.random() - 0.5) * 0.5;
+                    }
+                }
+            }
+        }
+
+        // ==================== CAR CLASS ====================
+        class Car {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.angle = 0;
+                this.angularVel = 0;
+                this.nn = new NeuralNetwork(
+                    CONFIG.nn.inputCount,
+                    CONFIG.nn.hiddenCount,
+                    CONFIG.nn.outputCount
+                );
+                this.fitness = 0;
+                this.reachedTarget = false;
+                this.distanceToTarget = Infinity;
+                this.totalDistance = 0;
+                this.sensors = Array(CONFIG.nn.inputCount).fill(0);
+                this.nnOutput = { outputs: [0, 0], hidden: Array(CONFIG.nn.hiddenCount).fill(0) };
+            }
+
+            getSensors(obstacles, target) {
+                const sensors = Array(CONFIG.nn.inputCount).fill(0);
+                
+                // 5 raycast sensors
+                const rayAngles = [-Math.PI/2, -Math.PI/4, 0, Math.PI/4, Math.PI/2];
+                for (let i = 0; i < 5; i++) {
+                    const angle = this.angle + rayAngles[i];
+                    const distance = this.raycast(angle, obstacles);
+                    sensors[i] = 1 - Math.min(distance, 200) / 200;
+                }
+
+                // Distance to target
+                const dx = target.x - this.x;
+                const dy = target.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                sensors[5] = Math.cos(Math.atan2(dy, dx) - this.angle);
+                sensors[6] = Math.sin(Math.atan2(dy, dx) - this.angle);
+                sensors[7] = Math.min(dist / 300, 1);
+                
+                this.sensors = sensors;
+                this.distanceToTarget = dist;
+                return sensors;
+            }
+
+            raycast(angle, obstacles) {
+                const step = 5;
+                const maxDist = 200;
+                
+                for (let dist = 0; dist < maxDist; dist += step) {
+                    const rx = this.x + Math.cos(angle) * dist;
+                    const ry = this.y + Math.sin(angle) * dist;
+
+                    for (let obs of obstacles) {
+                        if (this.pointInObstacle(rx, ry, obs)) {
+                            return dist;
+                        }
+                    }
+                }
+                return maxDist;
+            }
+
+            pointInObstacle(px, py, obstacle) {
+                return px >= obstacle.x && px <= obstacle.x + obstacle.width &&
+                       py >= obstacle.y && py <= obstacle.y + obstacle.height;
+            }
+
+            checkCollision(obstacles) {
+                const corners = this.getCorners();
+                for (let corner of corners) {
+                    for (let obs of obstacles) {
+                        if (this.pointInObstacle(corner.x, corner.y, obs)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            getCorners() {
+                const hw = CONFIG.physics.carWidth / 2;
+                const hh = CONFIG.physics.carHeight / 2;
+                const cos = Math.cos(this.angle);
+                const sin = Math.sin(this.angle);
+
+                return [
+                    {x: this.x + hw * cos - hh * sin, y: this.y + hw * sin + hh * cos},
+                    {x: this.x - hw * cos - hh * sin, y: this.y - hw * sin + hh * cos},
+                    {x: this.x - hw * cos + hh * sin, y: this.y - hw * sin - hh * cos},
+                    {x: this.x + hw * cos + hh * sin, y: this.y + hw * sin - hh * cos}
+                ];
+            }
+
+            update(obstacles, target) {
+                const inputs = this.getSensors(obstacles, target);
+                const result = this.nn.predict(inputs);
+                this.nnOutput = result;
+
+                const [accel, turn] = result.outputs;
+                
+                // Physics update
+                this.vx += Math.cos(this.angle) * accel * CONFIG.physics.carAccel;
+                this.vy += Math.sin(this.angle) * accel * CONFIG.physics.carAccel;
+                
+                let speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > CONFIG.physics.carMaxSpeed) {
+                    this.vx = (this.vx / speed) * CONFIG.physics.carMaxSpeed;
+                    this.vy = (this.vy / speed) * CONFIG.physics.carMaxSpeed;
+                }
+
+                this.vx *= CONFIG.physics.friction;
+                this.vy *= CONFIG.physics.friction;
+                this.angle += turn * CONFIG.physics.angularSpeed;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Boundary check
+                this.x = Math.max(0, Math.min(this.x, CONFIG.canvas.width));
+                this.y = Math.max(0, Math.min(this.y, CONFIG.canvas.height));
+
+                // Update fitness
+                this.totalDistance += speed;
+                const distToTarget = this.distanceToTarget;
+                
+                if (distToTarget < 30) {
+                    this.reachedTarget = true;
+                    this.fitness += 1000;
+                }
+
+                this.fitness -= distToTarget * 0.01;
+                this.fitness += speed * 0.1;
+
+                if (this.checkCollision(obstacles)) {
+                    this.fitness -= 10;
+                }
+            }
+
+            clone() {
+                const clone = new Car(this.x, this.y);
+                clone.nn = this.nn.clone();
+                return clone;
+            }
+
+            draw(ctx, color) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                ctx.fillStyle = color;
+                ctx.fillRect(-CONFIG.physics.carWidth/2, -CONFIG.physics.carHeight/2, 
+                            CONFIG.physics.carWidth, CONFIG.physics.carHeight);
+
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(-CONFIG.physics.carWidth/2, -CONFIG.physics.carHeight/2, 
+                              CONFIG.physics.carWidth, CONFIG.physics.carHeight);
+
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-CONFIG.physics.carWidth/2 + 2, -CONFIG.physics.carHeight/2 + 2, 4, 4);
+
+                ctx.restore();
+            }
+        }
+
+        // ==================== SIMULATOR CLASS ====================
+        class Simulator {
+            constructor() {
+                this.cars = [];
+                this.obstacles = [];
+                this.target = null;
+                this.generation = 0;
+                this.isRunning = false;
+                this.currentTime = 0;
+                this.generationHistory = [];
+                this.successHistory = [];
+                this.bestFitnesses = [];
+                this.avgFitnesses = [];
+            }
+
+            initialize(populationSize) {
+                this.cars = [];
+                for (let i = 0; i < populationSize; i++) {
+                    this.cars.push(new Car(
+                        Math.random() * CONFIG.canvas.width * 0.3 + 50,
+                        Math.random() * CONFIG.canvas.height * 0.3 + 50
+                    ));
+                }
+                this.generation = 0;
+                this.currentTime = 0;
+            }
+
+            update() {
+                if (!this.isRunning || !this.target) return;
+
+                for (let car of this.cars) {
+                    car.update(this.obstacles, this.target);
+                }
+
+                this.currentTime++;
+
+                if (this.currentTime >= CONFIG.simulation.maxGenerationTime) {
+                    this.evolve();
+                }
+            }
+
+            evolve() {
+                // Calcul stats
+                const fitnesses = this.cars.map(c => c.fitness);
+                const bestFitness = Math.max(...fitnesses);
+                const avgFitness = fitnesses.reduce((a, b) => a + b, 0) / fitnesses.length;
+                const successCount = this.cars.filter(c => c.reachedTarget).length;
+
+                this.bestFitnesses.push(bestFitness);
+                this.avgFitnesses.push(avgFitness);
+                this.successHistory.push(successCount / this.cars.length * 100);
+
+                // Selection
+                const sortedCars = [...this.cars].sort((a, b) => b.fitness - a.fitness);
+                const eliteSize = Math.ceil(this.cars.length * CONFIG.genetics.elitism);
+                const newCars = [];
+
+                // Elitism
+                for (let i = 0; i < eliteSize; i++) {
+                    newCars.push(sortedCars[i].clone());
+                }
+
+                // Reproduction
+                while (newCars.length < this.cars.length) {
+                    const parent1 = this.selectParent(this.cars);
+                    const parent2 = this.selectParent(this.cars);
+                    const child = parent1.clone();
+                    child.nn.mutate(CONFIG.genetics.mutationRate);
+                    newCars.push(child);
+                }
+
+                this.cars = newCars;
+                this.generation++;
+                this.currentTime = 0;
+
+                // Reset positions
+                for (let car of this.cars) {
+                    car.x = Math.random() * CONFIG.canvas.width * 0.3 + 50;
+                    car.y = Math.random() * CONFIG.canvas.height * 0.3 + 50;
+                    car.vx = 0;
+                    car.vy = 0;
+                    car.fitness = 0;
+                    car.reachedTarget = false;
+                }
+            }
+
+            selectParent(cars) {
+                const tournament = [];
+                for (let i = 0; i < 5; i++) {
+                    tournament.push(cars[Math.floor(Math.random() * cars.length)]);
+                }
+                return tournament.reduce((best, car) => car.fitness > best.fitness ? car : best);
+            }
+        }
+
+        // ==================== RENDERER ====================
+        class Renderer {
+            constructor(canvasId, chartCanvas1Id, chartCanvas2Id, neuralCanvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.chartCanvas1 = document.getElementById(chartCanvas1Id);
+                this.chartCtx1 = this.chartCanvas1.getContext('2d');
+                this.chartCanvas2 = document.getElementById(chartCanvas2Id);
+                this.chartCtx2 = this.chartCanvas2.getContext('2d');
+                this.neuralCanvas = document.getElementById(neuralCanvasId);
+                this.neuralCtx = this.neuralCanvas.getContext('2d');
+
+                this.canvas.width = CONFIG.canvas.width;
+                this.canvas.height = CONFIG.canvas.height;
+                this.neuralCanvas.width = 280;
+                this.neuralCanvas.height = 200;
+            }
+
+            draw(simulator, carColor, targetColor) {
+                // Clear canvas
+                this.ctx.fillStyle = '#f8f9fa';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw grid
+                this.ctx.strokeStyle = '#e0e0e0';
+                this.ctx.lineWidth = 1;
+                for (let i = 0; i < this.canvas.width; i += 50) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i, 0);
+                    this.ctx.lineTo(i, this.canvas.height);
+                    this.ctx.stroke();
+                }
+                for (let i = 0; i < this.canvas.height; i += 50) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, i);
+                    this.ctx.lineTo(this.canvas.width, i);
+                    this.ctx.stroke();
+                }
+
+                // Draw obstacles
+                this.ctx.fillStyle = '#333';
+                for (let obs of simulator.obstacles) {
+                    this.ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                }
+
+                // Draw target
+                if (simulator.target) {
+                    this.ctx.fillStyle = targetColor;
+                    this.ctx.beginPath();
+                    this.ctx.arc(simulator.target.x, simulator.target.y, 15, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+                }
+
+                // Draw cars
+                for (let car of simulator.cars) {
+                    car.draw(this.ctx, carColor);
+                    
+                    // Draw sensors
+                    this.ctx.strokeStyle = 'rgba(100, 150, 255, 0.3)';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.beginPath();
+                    this.ctx.arc(car.x, car.y, 80, car.angle - Math.PI/2, car.angle + Math.PI/2);
+                    this.ctx.stroke();
+                }
+
+                // Draw best car highlight
+                if (simulator.cars.length > 0) {
+                    const best = simulator.cars.reduce((best, car) => car.fitness > best.fitness ? car : best);
+                    this.ctx.strokeStyle = '#ffd700';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeRect(
+                        best.x - CONFIG.physics.carWidth/2 - 5,
+                        best.y - CONFIG.physics.carHeight/2 - 5,
+                        CONFIG.physics.carWidth + 10,
+                        CONFIG.physics.carHeight + 10
+                    );
+                }
+
+                // Draw generation info
+                this.ctx.fillStyle = '#333';
+                this.ctx.font = '14px Arial';
+                this.ctx.fillText(`Generasi: ${simulator.generation}`, 10, 20);
+                this.ctx.fillText(`Waktu: ${simulator.currentTime}/${CONFIG.simulation.maxGenerationTime}`, 10, 40);
+            }
+
+            drawPreviewObstacle(startX, startY, currentX, currentY) {
+                const obstacle = {
+                    x: Math.min(startX, currentX),
+                    y: Math.min(startY, currentY),
+                    width: Math.abs(currentX - startX),
+                    height: Math.abs(currentY - startY)
+                };
+
+                this.ctx.fillStyle = 'rgba(51, 51, 51, 0.5)';
+                this.ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([5, 5]);
+                this.ctx.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                this.ctx.setLineDash([]);
+            }
+
+            drawCharts(simulator) {
+                this.drawChart(this.chartCtx1, this.chartCanvas1, simulator.bestFitnesses, '#667eea', 'max');
+                this.drawChart(this.chartCtx2, this.chartCanvas2, simulator.successHistory, '#48bb78', 'percent');
+            }
+
+            drawChart(ctx, canvas, data, color, type) {
+                ctx.fillStyle = '#fafafa';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                if (data.length < 2) return;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                const padding = 5;
+                const step = (canvas.width - padding * 2) / (data.length - 1);
+                const minVal = Math.min(...data);
+                const maxVal = type === 'percent' ? 100 : Math.max(...data, 1);
+                const range = maxVal - minVal || 1;
+
+                for (let i = 0; i < data.length; i++) {
+                    const x = padding + i * step;
+                    const y = canvas.height - padding - ((data[i] - minVal) / range) * (canvas.height - padding * 2);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Draw line
+                ctx.strokeStyle = color + '22';
+                ctx.fillStyle = color + '22';
+                ctx.lineTo(canvas.width - padding, canvas.height - padding);
+                ctx.lineTo(padding, canvas.height - padding);
+                ctx.fill();
+            }
+
+            drawNeuralNetwork(car) {
+                const w = this.neuralCanvas.width;
+                const h = this.neuralCanvas.height;
+                
+                this.neuralCtx.fillStyle = '#fafafa';
+                this.neuralCtx.fillRect(0, 0, w, h);
+
+                const inputCount = CONFIG.nn.inputCount;
+                const hiddenCount = CONFIG.nn.hiddenCount;
+                const outputCount = CONFIG.nn.outputCount;
+
+                const layerX = [w * 0.15, w * 0.5, w * 0.85];
+                const layerSizes = [inputCount, hiddenCount, outputCount];
+                const layers = [
+                    Array(inputCount).fill(0).map((_, i) => car.sensors[i]),
+                    car.nnOutput.hidden,
+                    car.nnOutput.outputs
+                ];
+
+                // Draw connections
+                const neurons = [];
+                for (let layer = 0; layer < 3; layer++) {
+                    neurons[layer] = [];
+                    const size = layerSizes[layer];
+                    for (let i = 0; i < size; i++) {
+                        const y = h / 2 + (i - size / 2) * 25;
+                        neurons[layer].push({ x: layerX[layer], y });
+                    }
+                }
+
+                this.neuralCtx.lineWidth = 1;
+                for (let i = 0; i < inputCount; i++) {
+                    for (let j = 0; j < hiddenCount; j++) {
+                        const weight = car.nn.weightsIH[i][j];
+                        this.neuralCtx.strokeStyle = weight > 0 ? 
+                            `rgba(102, 126, 234, ${Math.min(Math.abs(weight), 1)})` :
+                            `rgba(255, 107, 107, ${Math.min(Math.abs(weight), 1)})`;
+                        this.neuralCtx.beginPath();
+                        this.neuralCtx.moveTo(neurons[0][i].x, neurons[0][i].y);
+                        this.neuralCtx.lineTo(neurons[1][j].x, neurons[1][j].y);
+                        this.neuralCtx.stroke();
+                    }
+                }
+
+                for (let i = 0; i < hiddenCount; i++) {
+                    for (let j = 0; j < outputCount; j++) {
+                        const weight = car.nn.weightsHO[i][j];
+                        this.neuralCtx.strokeStyle = weight > 0 ? 
+                            `rgba(102, 126, 234, ${Math.min(Math.abs(weight), 1)})` :
+                            `rgba(255, 107, 107, ${Math.min(Math.abs(weight), 1)})`;
+                        this.neuralCtx.beginPath();
+                        this.neuralCtx.moveTo(neurons[1][i].x, neurons[1][i].y);
+                        this.neuralCtx.lineTo(neurons[2][j].x, neurons[2][j].y);
+                        this.neuralCtx.stroke();
+                    }
+                }
+
+                // Draw neurons
+                const colors = ['#4299e1', '#f6ad55', '#48bb78'];
+                for (let layer = 0; layer < 3; layer++) {
+                    for (let i = 0; i < layerSizes[layer]; i++) {
+                        const n = neurons[layer][i];
+                        const activation = Math.abs(layers[layer][i]);
+                        
+                        this.neuralCtx.fillStyle = colors[layer];
+                        this.neuralCtx.globalAlpha = 0.5 + activation * 0.5;
+                        this.neuralCtx.beginPath();
+                        this.neuralCtx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+                        this.neuralCtx.fill();
+                        this.neuralCtx.globalAlpha = 1;
+                    }
+                }
+            }
+        }
+
+        // ==================== UI CONTROLLER ====================
+        class UIController {
+            constructor() {
+                this.drawMode = true;
+                this.placeTargetMode = false;
+                this.simulator = new Simulator();
+                this.renderer = new Renderer('simulationCanvas', 'fitnessChart', 'successChart', 'neuralCanvas');
+                this.isDrawing = false;
+                this.startX = 0;
+                this.startY = 0;
+                this.currentX = 0;
+                this.currentY = 0;
+                this.lastFrameTime = 0;
+                this.fps = 60;
+
+                this.initEventListeners();
+                this.initSettings();
+                this.gameLoop();
+            }
+
+            initEventListeners() {
+                document.getElementById('drawMode').addEventListener('click', () => {
+                    this.drawMode = true;
+                    this.placeTargetMode = false;
+                    this.updateModeIndicator();
+                    this.updateButtons();
+                });
+
+                document.getElementById('placeTaget').addEventListener('click', () => {
+                    this.drawMode = false;
+                    this.placeTargetMode = true;
+                    this.updateModeIndicator();
+                    this.updateButtons();
+                });
+
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    if (!this.simulator.target) {
+                        alert('Silakan tempatkan target terlebih dahulu!');
+                        return;
+                    }
+                    if (!this.simulator.isRunning) {
+                        this.simulator.isRunning = true;
+                        this.updateButtons();
+                    }
+                });
+
+                document.getElementById('pauseBtn').addEventListener('click', () => {
+                    this.simulator.isRunning = !this.simulator.isRunning;
+                    this.updateButtons();
+                });
+
+                document.getElementById('resetBtn').addEventListener('click', () => {
+                    const popSize = parseInt(document.getElementById('popSize').value);
+                    this.simulator.initialize(popSize);
+                    this.simulator.isRunning = false;
+                    this.updateButtons();
+                    this.updateStats();
+                });
+
+                document.getElementById('clearBtn').addEventListener('click', () => {
+                    this.simulator.obstacles = [];
+                });
+
+                const canvas = this.renderer.canvas;
+                canvas.addEventListener('mousedown', (e) => this.onCanvasMouseDown(e));
+                canvas.addEventListener('mousemove', (e) => this.onCanvasMouseMove(e));
+                canvas.addEventListener('mouseup', () => this.onCanvasMouseUp());
+                canvas.addEventListener('mouseout', () => this.onCanvasMouseUp());
+            }
+
+            initSettings() {
+                document.getElementById('popSize').addEventListener('change', (e) => {
+                    if (!this.simulator.isRunning) {
+                        const popSize = parseInt(e.target.value);
+                        this.simulator.initialize(popSize);
+                        this.updateStats();
+                    }
+                });
+
+                document.getElementById('simSpeed').addEventListener('input', (e) => {
+                    CONFIG.simulation.simSpeed = parseFloat(e.target.value);
+                    document.getElementById('speedValue').textContent = e.target.value + 'x';
+                });
+
+                document.getElementById('mutationRate').addEventListener('input', (e) => {
+                    CONFIG.genetics.mutationRate = parseFloat(e.target.value) / 100;
+                    document.getElementById('mutationValue').textContent = e.target.value + '%';
+                });
+            }
+
+            onCanvasMouseDown(e) {
+                const rect = this.renderer.canvas.getBoundingClientRect();
+                this.startX = e.clientX - rect.left;
+                this.startY = e.clientY - rect.top;
+                this.currentX = this.startX;
+                this.currentY = this.startY;
+
+                if (this.placeTargetMode) {
+                    this.simulator.target = {
+                        x: this.startX,
+                        y: this.startY
+                    };
+                    this.placeTargetMode = false;
+                    this.drawMode = true;
+                    this.updateModeIndicator();
+                    this.updateButtons();
+                } else if (this.drawMode && !this.simulator.isRunning) {
+                    this.isDrawing = true;
+                }
+            }
+
+            onCanvasMouseMove(e) {
+                const rect = this.renderer.canvas.getBoundingClientRect();
+                this.currentX = e.clientX - rect.left;
+                this.currentY = e.clientY - rect.top;
+            }
+
+            onCanvasMouseUp() {
+                if (!this.isDrawing || !this.drawMode) return;
+                this.isDrawing = false;
+
+                // Create obstacle from start to current position
+                const obstacle = {
+                    x: Math.min(this.startX, this.currentX),
+                    y: Math.min(this.startY, this.currentY),
+                    width: Math.abs(this.currentX - this.startX),
+                    height: Math.abs(this.currentY - this.startY)
+                };
+
+                // Only add if has meaningful size
+                if (obstacle.width > 5 && obstacle.height > 5) {
+                    this.simulator.obstacles.push(obstacle);
+                }
+            }
+
+            updateModeIndicator() {
+                const indicator = document.getElementById('modeIndicator');
+                if (this.simulator.isRunning) {
+                    indicator.textContent = '▶️ Simulasi Berjalan';
+                    indicator.className = 'mode-indicator running';
+                } else if (this.placeTargetMode) {
+                    indicator.textContent = '🎯 Klik untuk Tempatkan Target';
+                    indicator.className = 'mode-indicator drawing';
+                } else if (this.drawMode) {
+                    indicator.textContent = '✏️ Drag untuk Gambar Rintangan';
+                    indicator.className = 'mode-indicator drawing';
+                } else {
+                    indicator.textContent = 'Siap';
+                    indicator.className = 'mode-indicator';
+                }
+            }
+
+            updateButtons() {
+                document.getElementById('drawMode').classList.toggle('active', this.drawMode);
+                document.getElementById('placeTaget').classList.toggle('active', this.placeTargetMode);
+                document.getElementById('pauseBtn').textContent = this.simulator.isRunning ? '⏸️ Pause' : '▶️ Lanjut';
+            }
+
+            updateStats() {
+                if (this.simulator.cars.length === 0) return;
+
+                const fitnesses = this.simulator.cars.map(c => c.fitness);
+                const bestFitness = Math.max(...fitnesses);
+                const avgFitness = fitnesses.reduce((a, b) => a + b, 0) / fitnesses.length;
+                const successCount = this.simulator.cars.filter(c => c.reachedTarget).length;
+
+                document.getElementById('generation').textContent = this.simulator.generation;
+                document.getElementById('bestFitness').textContent = bestFitness.toFixed(2);
+                document.getElementById('avgFitness').textContent = avgFitness.toFixed(2);
+                document.getElementById('successCount').textContent = `${successCount}/${this.simulator.cars.length}`;
+                document.getElementById('fps').textContent = Math.round(this.fps);
+            }
+
+            gameLoop() {
+                const now = performance.now();
+                const deltaTime = now - this.lastFrameTime;
+                this.fps = 1000 / deltaTime;
+                this.lastFrameTime = now;
+
+                // Update
+                const speedMultiplier = CONFIG.simulation.simSpeed;
+                for (let i = 0; i < speedMultiplier; i++) {
+                    this.simulator.update();
+                }
+
+                // Render
+                const carColor = document.getElementById('carColor').value;
+                const targetColor = document.getElementById('targetColor').value;
+                
+                this.renderer.draw(this.simulator, carColor, targetColor);
+
+                // Draw preview obstacle while drawing
+                if (this.isDrawing && this.drawMode) {
+                    this.renderer.drawPreviewObstacle(this.startX, this.startY, this.currentX, this.currentY);
+                }
+
+                // Draw neural network of best car
+                if (this.simulator.cars.length > 0) {
+                    const best = this.simulator.cars.reduce((best, car) => car.fitness > best.fitness ? car : best);
+                    this.renderer.drawNeuralNetwork(best);
+                }
+
+                // Draw charts
+                this.renderer.drawCharts(this.simulator);
+
+                // Update stats
+                this.updateStats();
+                this.updateModeIndicator();
+
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            const controller = new UIController();
+            
+            // Initialize simulator
+            const popSize = parseInt(document.getElementById('popSize').value);
+            controller.simulator.initialize(popSize);
+            controller.updateStats();
+        });
+    </script>
+</body>
+</html>
